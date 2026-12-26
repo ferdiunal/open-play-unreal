@@ -17,6 +17,19 @@ A project plugin for Unreal Engine 5.9: sign-in, rooms, the relay for matches wi
 3. Open **Project Settings › Plugins › Open Play** and enter the address of the API and the id of the environment. They ship with the game, so a server key must never be put there.
 4. To call the SDK from C++, add `"OpenPlay"` and `"OpenPlayCore"` to the dependencies in your `Build.cs`.
 
+### As a package
+
+Every version is also the npm package `@ferdiunal/open-play-unreal` on GitHub Packages. GitHub asks for a token with the scope `read:packages` even for public packages; without one, take the zip from [Releases](https://github.com/ferdiunal/open-play-unreal/releases) and unpack it in `Plugins`. In the folder of your project:
+
+```bash
+npm login --scope=@ferdiunal --auth-type=legacy --registry=https://npm.pkg.github.com   # once; the password is the token
+npm pack @ferdiunal/open-play-unreal@0.1.0
+mkdir -p Plugins/OpenPlay
+tar -xzf ferdiunal-open-play-unreal-0.1.0.tgz --strip-components=1 -C Plugins/OpenPlay
+```
+
+To update, delete `Plugins/OpenPlay` and run the last three commands with the new version.
+
 ## Parts
 
 | Part | What it is |

@@ -1,0 +1,79 @@
+# Checks every push to main. A version tag (vX.Y.Z), or a release made on GitHub with one, also publishes:
+# the package to GitHub Packages and a zip to the release. Running it again completes what is missing.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "The tag ${GITHUB_REF_NAME} does not match version ${version} in package.json" >&2
+            exit 1
+          fi
+          if ! grep -qF "\"VersionName\": \"${version}\"" OpenPlay.uplugin; then
+            echo "OpenPlay.uplugin does not have version ${version}" >&2
+            exit 1
+          fi
+          if ! awk -v head="## [${version}]" 'index($0, "## [") == 1 { on = (index($0, head) == 1); next } on && NF { found = 1 } END { exit !found }' CHANGELOG.md; then
+            echo "CHANGELOG.md has no text for version ${version}" >&2
+            exit 1
+          fi
+      - name: Check the package
+        run: npm pack --dry-run
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+      - name: Publish to GitHub Packages
+        run: |
+          package="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          if npm view "${package}" version >/dev/null 2>&1; then
+            echo "${package} is already published"
+          else
+            npm publish
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add the zip to the release
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          zip="${RUNNER_TEMP}/open-play-unreal-${version}.zip"
+          mkdir "${RUNNER_TEMP}/OpenPlay"
+          cp -r OpenPlay.uplugin Source Examples README.md CHANGELOG.md THIRD-PARTY-NOTICES.md "${RUNNER_TEMP}/OpenPlay"
+          (cd "${RUNNER_TEMP}" && zip -qr "${zip}" OpenPlay)
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            awk -v head="## [${version}]" 'index($0, "## [") == 1 { on = (index($0, head) == 1); next } on' CHANGELOG.md > "${RUNNER_TEMP}/notes.md"
+            gh release create "${GITHUB_REF_NAME}" --verify-tag --prerelease --title "${GITHUB_REF_NAME}" --notes-file "${RUNNER_TEMP}/notes.md"
+          fi
+          gh release upload "${GITHUB_REF_NAME}" "${zip}" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

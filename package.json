@@ -1,0 +1,20 @@
+{
+  "name": "@ferdiunal/open-play-unreal",
+  "version": "0.1.0",
+  "description": "Open Play plugin for Unreal Engine 5.9: sign-in, matchmaking, rooms, relay and game servers. Not built with the engine yet.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ferdiunal/open-play-unreal.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "OpenPlay.uplugin",
+    "Source",
+    "Examples",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md"
+  ]
+}
