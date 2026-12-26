@@ -169,7 +169,7 @@ namespace OpenPlay
 
 	const char* RealtimeOptions::Problem() const
 	{
-		if (MaxPendingInputs < 1 || MaxPendingInputs > 8)
+		if (MaxPendingInputs < 1 || MaxPendingInputs > 32)
 		{
 			return "realtime_max_pending_inputs_out_of_range";
 		}

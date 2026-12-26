@@ -28,7 +28,7 @@ namespace OpenPlay
 	/** Settings of the realtime connection. */
 	struct OPENPLAYCORE_API RealtimeOptions
 	{
-		/** Inputs one scene may have under way without an answer: 1 to 8. */
+		/** Inputs one scene may have under way without an answer: 1 to 32. A wide window keeps sending through a short network break. */
 		int MaxPendingInputs = 8;
 		/** First delay of the automatic reconnect in milliseconds: 100 to 10000. */
 		int ReconnectBaseMs = 1000;
